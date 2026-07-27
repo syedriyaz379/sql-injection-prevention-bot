@@ -1,10 +1,15 @@
 import streamlit as st
-from dotenv import load_dotenv
+import os
+
+# Safely load dotenv if installed
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
-
-# Load environment variables
-load_dotenv()
 
 # Page Configuration
 st.set_page_config(
@@ -35,16 +40,24 @@ question = st.text_area(
     height=150
 )
 
+# Fetch GROQ_API_KEY from environment or Streamlit Secrets
+groq_api_key = os.getenv("GROQ_API_KEY")
+if not groq_api_key and "GROQ_API_KEY" in st.secrets:
+    groq_api_key = st.secrets["GROQ_API_KEY"]
+
 # Chatbot Response
 if st.button("Ask SQL Security AI"):
     if not question.strip():
         st.warning("Please enter a question before submitting.")
+    elif not groq_api_key:
+        st.error("🔑 GROQ_API_KEY is missing! Please set `GROQ_API_KEY` in Streamlit Cloud Secrets (App Settings > Secrets) or in your `.env` file.")
     else:
-        with st.spinner("Analyzing and generating response..."):
+        with st.spinner("Analyzing and generating security guidance..."):
             try:
                 llm = ChatGroq(
                     model="llama-3.1-8b-instant",
                     temperature=0.0,
+                    api_key=groq_api_key,
                 )
 
                 prompt = ChatPromptTemplate.from_template(
@@ -104,4 +117,3 @@ if st.button("Ask SQL Security AI"):
                 st.success(response.content)
             except Exception as e:
                 st.error(f"An error occurred: {str(e)}")
-                st.info("Tip: Make sure `GROQ_API_KEY` is set in your environment or Streamlit Secrets.")
